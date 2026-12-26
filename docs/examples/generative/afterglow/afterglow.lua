@@ -7,6 +7,9 @@
 local run4 = require "run4"
 local seq = assert(run4.sequencer, "Afterglow needs RUN4 2.0 Script Play")
 local RING_START, RING, REGIONS = 1, 16, { 20, 32 }   -- seconds: 16 s of memory, then two places for a caught moment of up to 10 s
+-- seconds: spare sound around a moment for a smooth seam, how far a moment stays behind the recording,
+-- and how late sound reaches the script and leaves it again
+local ROLL, SAFE, LATE = 0.07, 0.13, 0.015
 local lengths = { { "1/2", 0.5 }, { "1 BEAT", 1 }, { "2 BEATS", 2 }, { "1 BAR", 4 }, { "2 BARS", 8 }, { "4 BARS", 16 } }
 local autos = { { "Off", 0 }, { "1 bar", 4 }, { "2 bars", 8 }, { "4 bars", 16 }, { "8 bars", 32 } }
 -- rate of the main layer, rate and level of the second one, how closed the filter is
@@ -16,7 +19,7 @@ local modes = {
   { name = "PIECES", rate = 1, second = 2, amount = 0.25, tone = 1 },
   { name = "LOOP", rate = 1, second = 0.5, amount = 0, tone = 1 },
 }
-local head, head_at, region, moment = RING_START, 0, 1, nil   -- moment: { from, length } while one is held
+local ahead, region, moment = nil, 1, nil   -- moment: { from, length } while one is held
 local wave, place, fade, playing = {}, 0, 1, false
 local job, pieces_job, fade_job, dirty = nil, nil, nil, true
 
@@ -76,25 +79,23 @@ end
 
 local function catch()
   local length = math.min(10, lengths[params:get("length")][2] * clock.get_beat_sec())
-  local now = head + math.min(0.05, util.time() - head_at)
-  local from = now - length
+  local now = RING_START + (util.time() + (ahead or 0) - RING_START) % RING
+  local from = now - SAFE - length                      -- the very newest sound is still on its way into the memory
   region = 3 - region
   local to = REGIONS[region]
-  softcut.buffer_clear_region(to, length + 0.5)
-  if from >= RING_START then
-    softcut.buffer_copy_stereo(from, to, length, 0.01)
-  else
-    -- the moment began before the memory went round
-    local early = RING_START - from
-    softcut.buffer_copy_stereo(RING_START + RING - early, to, early, 0)
-    softcut.buffer_copy_stereo(RING_START, to + early, length - early, 0)
+  local source, target, left = from - ROLL, to - ROLL, length + 2 * ROLL
+  if source < RING_START then                           -- the moment began before the memory went round
+    local early = math.min(left, RING_START - source)
+    softcut.buffer_copy_stereo(source + RING, target, early, 0)
+    source, target, left = RING_START, target + early, left - early
   end
+  if left > 0 then softcut.buffer_copy_stereo(source, target, left, 0) end
   stop_jobs()
   moment, fade = { from = to, length = length }, 1
   for v = 3, 6 do
     softcut.loop_start(v, to); softcut.loop_end(v, to + length)
     local backwards = (v <= 4 and mode().rate or mode().second) < 0
-    softcut.position(v, backwards and to + length - 0.02 or to)
+    softcut.position(v, backwards and to + length - 0.02 or to + (SAFE + LATE) % length)   -- in time with what just played
     softcut.play(v, 1)
   end
   apply_sound()
@@ -142,7 +143,12 @@ function init()
   softcut.voice_sync(2, 1, 0)
   softcut.phase_quant(1, 0.02); softcut.phase_quant(3, 0.05)
   softcut.event_phase(function(voice, position)
-    if voice == 1 then head, head_at = position, util.time()
+    if voice == 1 then
+      -- Reports of the recording position come late by a changing amount. The earliest ones are right, so follow those.
+      local difference = position - util.time()
+      if not ahead then ahead = difference end
+      local off = (difference - ahead + RING / 2) % RING - RING / 2
+      ahead = ahead + (off > 0 and off or off * 0.01)
     elseif voice == 3 and moment then place = util.clamp((position - moment.from) / moment.length, 0, 1); dirty = true end
   end)
   softcut.event_render(function(_, _, _, samples)
