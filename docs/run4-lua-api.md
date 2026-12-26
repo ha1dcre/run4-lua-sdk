@@ -1,6 +1,6 @@
 # RUN4 Lua API v1
 
-Target **RUN4 2.0** for new scripts. Lua handles notes, patterns, parameters and the display. RUN4 renders the audio graph and routes it through the host track. Share the Lua script and its assets as a package.
+Target **RUN4 2.1** for new scripts. Lua handles notes, patterns, parameters and the display. RUN4 renders the audio graph and routes it through the host track. Share the Lua script and its assets as a package.
 
 ## Choose a starting point
 
@@ -18,6 +18,25 @@ In an AUv3 host, only one RUN4 plug-in instance per host process can use the Scr
 ## Starter pack
 
 [First Voice, MIDI Steps and Macro Voice](examples/starter-pack/README.md) are complete examples with editable Lua source, control maps and instructions for standalone and AUv3. Import each example's ZIP individually or select its source folder in **Settings › Scripts › Import… › From Files…**.
+
+## Bringing a community script to RUN4 2.1
+
+RUN4 2.1 still uses Lua API v1. The three starter scripts work on 2.0 as well. The additions below help when importing existing scripts. They are separate from the module names you can use in a native RUN4 patch.
+
+**Find the right transport.** On a Poly track, **SCRIPT** starts or stops the script’s pattern. **SEQ** previews the track’s steps. Each has a **PRINT** button for recording its own pattern to Tape. Hold the main **REC** button to choose the length and count-in. Use **TAPE** in the bottom row to play the recording after the take finishes. A script can hide its transport or map recording to its own keys.
+
+**Check the sound source.** For a live looper in standalone, choose **… › Routing › Source › Mic** on the script card. Keep monitoring off when using speakers. Record a short sound with the script’s capture controls, switch Mic off and play the loop. In AUv3 check the input supplied by the host. Granular Tape can pick an audio file in AUv3 even when the standalone project sample picker is unavailable.
+
+| Imported script uses | What to check in 2.1 |
+|---|---|
+| A custom engine | RUN4 evaluates supported engine code in its own runtime. It does not launch SuperCollider or load compiled plug-ins. Try the actual sound as well as the display. |
+| Wavetables, grains or effects | Support now includes VOsc, GrainIn, NHHall, DiodeRingMod and FFTSubbandPower. Available operations and sound can differ from the original engine. |
+| SoundFile | Test with a readable RIFF/WAVE file inside the script sandbox. Seek offsets count frames. Reads use interleaved samples. |
+| An nb note player | If the requested library is missing, RUN4 provides a limited MIDI adapter for common nb paths such as `include('nb/lib/nb')`. A supplied library takes precedence. Choose a connected MIDI port and check the receiving instrument. The adapter sends on channel 1. |
+
+The adapter supports `nb:init()`, `nb:add_param(id, name)` and the parameter’s `get_player()`. The player provides `note_on`, `note_off`, `play_note` and `stop_all`. Velocity is normalized from 0 to 1 and timed notes use beats. The adapter does not install external mods or synth engines.
+
+If a script opens but stays silent, read **… › Settings › Diagnostics** on its card. For a missing library, check that the package includes its dependencies. An unavailable engine feature can affect just one sound. For an engine memory warning, try a lighter patch. MIDI output needs a destination even if the script itself produces no audio.
 
 ## Check capabilities before using optional APIs
 
@@ -668,9 +687,9 @@ Give the tool this Markdown file and describe the instrument, sequencer or perfo
 
 A brief for a tool can be as short as this.
 
-> Build a RUN4 2.0 script from the attached API reference. I want [describe the sound and how it should feel when played]. The keys should [behavior]. K1–K3 and E1–E3 should [assignments]. The display should show [useful feedback]. Use the documented module, port and parameter names. Deliver the Lua and its assets as a local script folder, with a short control map and any checks you ran.
+> Build a RUN4 2.1 script from the attached API reference. I want [describe the sound and how it should feel when played]. The keys should [behavior]. K1–K3 and E1–E3 should [assignments]. The display should show [useful feedback]. Use the documented module, port and parameter names. Deliver the Lua and its assets as a local script folder, with a short control map and any checks you ran.
 
-For a device check, import the package in RUN4 2.0. Play and release a chord, change a parameter from the list and the mapped encoder, and check each display page. If the script has a sequencer, try its Play/Stop with existing Poly steps and Tapes. Verify that Script Stop releases the sequence while a held key stays audible. Save and reopen to check parameter recall. For a Tape take, check the first hit or intentional rest against the recording start.
+For a device check, import the package in RUN4 2.1. Play and release a chord, change a parameter from the list and the mapped encoder, and check each display page. If the script has a sequencer, try its Play/Stop with existing Poly steps and Tapes. Verify that Script Stop releases the sequence while a held key stays audible. Save and reopen to check parameter recall. For a Tape take, check the first hit or intentional rest against the recording start.
 
 ## Agent prompt examples
 
@@ -681,7 +700,7 @@ edit it to describe the sound and controls you want.
 ### Build my idea
 
 ```text
-Use the attached RUN4 Lua API guide to build my idea for RUN4 2.0. I want [instrument, effect or sequencer]. It should sound [describe the sound] and I should be able to play it with [keys, pads, touch, K1–K3 and E1–E3]. Design a legible 128×64 display that shows what is happening while I play. Give me an importable .lua or a folder with its assets, a short control map, and a five-minute device test. Use APIs from the supplied guide and tell me which parts you tested.
+Use the attached RUN4 Lua API guide to build my idea for RUN4 2.1. I want [instrument, effect or sequencer]. It should sound [describe the sound] and I should be able to play it with [keys, pads, touch, K1–K3 and E1–E3]. Design a legible 128×64 display that shows what is happening while I play. Give me an importable .lua or a folder with its assets, a short control map, and a five-minute device test. Use APIs from the supplied guide and tell me which parts you tested.
 ```
 
 ### Playable macro synth
