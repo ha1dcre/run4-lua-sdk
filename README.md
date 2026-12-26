@@ -1,4 +1,4 @@
-# RUN4 Lua SDK v1.2
+# RUN4 Lua SDK v1.2.1
 
 Build instruments, MIDI sequencers and performance scripts for RUN4 2.1.
 

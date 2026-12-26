@@ -4,6 +4,7 @@
 --
 -- E1 output   E2 bass split (or channel)   E3 top split
 -- K1 all notes off   K2 split on/off   K3 set the split from your last chord
+local run4 = require "run4"
 local names = { "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B" }
 local zones = { "bass", "chord", "top" }
 local FIRST_OUT, LAST_OUT = 7, 16      -- 7 is the host in AUv3, 7-16 are MIDI devices in the app
@@ -143,6 +144,8 @@ function init()
   for _, id in ipairs({ "bass_below", "top_from", "bass_octave", "chord_octave", "top_octave" }) do
     params:set_action(id, redraw)
   end
+  -- Newer RUN4 versions pass live notes on at once, also while the transport runs.
+  if run4.midi and run4.midi.low_latency then run4.midi.low_latency(true) end
   midi.connect(1).event = midi_input
   midi.add, midi.remove = redraw, redraw
   redraw()

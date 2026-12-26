@@ -36,6 +36,6 @@ Connect the device and turn E1 until its name appears.
 - Turn **Thru** on in Script Routing to hear the RUN4 track as well.
 - Macro to CC follows RUN4's macros in the app. In the plug-in, use each lane's Value.
 - MIDI Echo and Humanize add their timing on top of what you play. RUN4's own clock and patterns stay as they are.
-- For the tightest echoes, let RUN4's transport run. While it is stopped, script MIDI leaves with the audio buffer and can shift by its length, up to about 23 ms.
+- Before RUN4 2.2, let the transport run for the tightest echoes: while it is stopped, script MIDI leaves with the audio buffer and can shift by its length, up to about 23 ms. From 2.2 on it keeps its exact distance either way, and live notes pass through Chord Send, MIDI Echo and Humanize without the script's usual delay.
 
 To export the import ZIPs, run `python3 docs/examples/midi-tools/package.py <output-directory>`.

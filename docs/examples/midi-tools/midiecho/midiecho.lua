@@ -4,6 +4,7 @@
 --
 -- E1 output   E2 time   E3 climb in scale steps
 -- K1 all notes off   K2 echo on/off   K3 clear the tail
+local run4 = require "run4"
 local scales = {
   { "Chromatic", { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } },
   { "Major", { 0, 2, 4, 5, 7, 9, 11 } }, { "Minor", { 0, 2, 3, 5, 7, 8, 10 } },
@@ -134,7 +135,11 @@ function init()
   params:add_number("climb", "Climb", -7, 7, 0)
   params:add_option("root", "Root", roots, 1)
   params:add_option("scale", "Scale", names(scales), 2)
-  for _, id in ipairs({ "output", "channel" }) do params:set_action(id, function() all_off(); redraw() end) end
+  -- Newer RUN4 versions pass live notes on to other synths at once. RUN4's own instruments keep their usual timing.
+  local function fast()
+    if run4.midi and run4.midi.low_latency then run4.midi.low_latency(params:get("output") ~= THIS_TRACK) end
+  end
+  for _, id in ipairs({ "output", "channel" }) do params:set_action(id, function() all_off(); fast(); redraw() end) end
   for _, id in ipairs({ "root", "scale" }) do params:set_action(id, function() build_ladder(); redraw() end) end
   for _, id in ipairs({ "dry", "time", "repeats", "feedback", "climb" }) do params:set_action(id, redraw) end
   params:set_action("echo", function(on) if on == 0 then clear_tail() end; redraw() end)

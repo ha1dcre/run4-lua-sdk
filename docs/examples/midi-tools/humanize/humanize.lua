@@ -4,6 +4,7 @@
 --
 -- E1 output   E2 chance   E3 timing
 -- K1 all notes off   K2 bypass   K3 octave jumps on/off
+local run4 = require "run4"
 local THIS_TRACK = 6                   -- output 6 stands for RUN4 (port 1); 7-16 are the host or MIDI devices
 local held = {}                        -- source key -> the voice it started, or a note still waiting
 local voices = {}                      -- "port:channel:note" -> the voice that owns the note
@@ -114,7 +115,11 @@ function init()
   params:add_number("velocity", "Velocity spread", 0, 50, 14)
   params:add_binary("octaves", "Octave jumps", "toggle", 0)
   params:add_number("octave_chance", "Octave chance", 0, 100, 15, percent)
-  for _, id in ipairs({ "output", "channel" }) do params:set_action(id, function() all_off(); redraw() end) end
+  -- Newer RUN4 versions pass live notes on to other synths at once. RUN4's own instruments keep their usual timing.
+  local function fast()
+    if run4.midi and run4.midi.low_latency then run4.midi.low_latency(params:get("output") ~= THIS_TRACK) end
+  end
+  for _, id in ipairs({ "output", "channel" }) do params:set_action(id, function() all_off(); fast(); redraw() end) end
   for _, id in ipairs({ "active", "chance", "timing", "velocity", "octaves", "octave_chance" }) do
     params:set_action(id, redraw)
   end
