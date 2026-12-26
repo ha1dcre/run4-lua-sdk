@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 SOURCE = Path(__file__).resolve().parent
-SCRIPTS = ("longtide", "shadow", "gravity", "pendula", "interlock", "sticks", "spin", "afterglow")
+SCRIPTS = ("longtide", "shadow", "gravity", "pendula", "interlock", "sticks", "spin", "afterglow", "turing", "conductor", "patch", "follow")
 
 
 def write_file(archive, name, data):

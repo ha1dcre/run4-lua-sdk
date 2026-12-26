@@ -8,7 +8,7 @@ Five free Lua scripts that connect RUN4's Chord Pads, Strum, Arp, keys and macro
 | [MIDI Echo](midiecho/midiecho.lua) | Tempo-synced repeats that fade and can climb through a scale. | Output · Time · Climb | All notes off · Echo on/off · Clear the tail |
 | [Humanize](humanize/humanize.lua) | Chance, timing, velocity and octave jumps for chords, arps and patterns. | Output · Chance · Timing | All notes off · Bypass · Octave jumps |
 | [Macro to CC](macrocc/macrocc.lua) | Four lanes turn RUN4 macros into MIDI CC for synths and effects. | Lane · CC number · Value | Next output · Macro or Local · Send all |
-| [Squiggle](squiggle/squiggle.lua) | Draw a curve with your finger and it moves a knob on another synth, in time. Two curves with their own CC and length. | Length · CC number · Depth | Next output · Other curve · Shape |
+| [Squiggle](squiggle/squiggle.lua) | Draw a curve with your finger and it moves a knob on another synth, or a macro inside RUN4, in time. Two curves with their own CC and length. | Length · CC number · Depth | Next output · Other curve · Shape |
 
 Channels, split points, scales and ranges are in **Parameters**.
 
@@ -32,11 +32,10 @@ Connect the device and turn E1 until its name appears.
 
 ## Good to know
 
+- Squiggle can move RUN4 itself. Choose the output **RUN4 Macros**, tap the three dots on the script card, open **Crow** and map **Out 1** and **Out 2** to a macro.
 - Turn **Thru** on in Script Routing to hear the RUN4 track as well.
 - Macro to CC follows RUN4's macros in the app. In the plug-in, use each lane's Value.
 - MIDI Echo and Humanize add their timing on top of what you play. RUN4's own clock and patterns stay as they are.
 - For the tightest echoes, let RUN4's transport run. While it is stopped, script MIDI leaves with the audio buffer and can shift by its length, up to about 23 ms.
-
-The idea for Squiggle came from hooligan333's scribble for [open-field](https://github.com/LaP0573/open-field) on the OP-1 field. The script here is written from scratch for RUN4.
 
 To export the import ZIPs, run `python3 docs/examples/midi-tools/package.py <output-directory>`.

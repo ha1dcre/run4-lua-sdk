@@ -1,12 +1,13 @@
--- Squiggle · draw a curve with your finger and it moves a knob on another synth, in time.
+-- Squiggle · draw a curve with your finger and it moves a knob on another synth, or a macro inside RUN4, in time.
 -- Two curves, each with its own CC and length. Press SCRIPT to run them.
--- In AUM, route RUN4 Script to your synth.
+-- For another synth in AUM, route RUN4 Script to it.
+-- For RUN4 itself, choose the output RUN4 Macros. Then open Crow in the script card's menu and map Out 1 and Out 2.
 --
 -- E1 length   E2 CC number   E3 depth
 -- K1 next output   K2 other curve   K3 next shape
 local run4 = require "run4"
 local seq = assert(run4.sequencer, "Squiggle needs RUN4 2.0 Script Play")
-local FIRST_OUT, LAST_OUT, POINTS, STEP = 7, 16, 64, 1 / 16   -- 7 is the host in AUv3, 7-16 are MIDI devices in the app
+local MACROS, FIRST_OUT, LAST_OUT, POINTS, STEP = 6, 7, 16, 64, 1 / 16   -- 6 is RUN4's macros, 7 the host in AUv3, 7-16 MIDI devices
 local LEFT, TOP, HEIGHT = 0, 14, 30
 local lengths = { { "1 BEAT", 1 }, { "1/2 BAR", 2 }, { "1 BAR", 4 }, { "2 BARS", 8 }, { "4 BARS", 16 }, { "8 BARS", 32 } }
 local cc_names = { [1] = "MOD", [7] = "VOLUME", [10] = "PAN", [11] = "EXPR", [71] = "RESO", [74] = "CUTOFF",
@@ -30,6 +31,7 @@ local function names(list)
 end
 
 local function out_name(output)
+  if output == MACROS then return "RUN4 Macros" end
   local port = midi.vports[output]
   return port and port.connected and port.name or "Not connected"
 end
@@ -48,6 +50,7 @@ end
 local function send(i, value)
   if curves[i].sent == value then return end
   curves[i].sent = value
+  if params:get("output") == MACROS then crow.output[i].volts = -5 + 15 * value / 127; return end   -- a mapped macro's whole range
   midi.connect(params:get("output")):cc(get(i, "cc"), value, get(i, "channel"))
 end
 
@@ -77,7 +80,7 @@ local function draw_shape(i, number)
 end
 
 function init()
-  params:add_number("output", "MIDI output", FIRST_OUT, LAST_OUT, FIRST_OUT, function(param) return out_name(param:get()) end)
+  params:add_number("output", "Output", MACROS, LAST_OUT, FIRST_OUT, function(param) return out_name(param:get()) end)
   params:set_action("output", function() curves[1].sent, curves[2].sent = nil, nil; dirty = true end)
   for i = 1, 2 do
     params:add_separator("title" .. i, "Curve " .. i)
@@ -136,7 +139,7 @@ end
 
 function key(n, z)
   if z == 0 then return end
-  if n == 1 then params:set("output", params:get("output") < LAST_OUT and params:get("output") + 1 or FIRST_OUT)
+  if n == 1 then params:set("output", params:get("output") < LAST_OUT and params:get("output") + 1 or MACROS)
   elseif n == 2 then lane = 3 - lane
   elseif n == 3 then
     shape = shape % #shapes + 1
@@ -153,7 +156,8 @@ function enc_reset(n) params:set(knobs[n] .. lane, ({ 4, lane == 1 and 74 or 1, 
 function redraw()
   dirty = false
   screen.clear()
-  local connected = midi.vports[params:get("output")].connected
+  local macros = params:get("output") == MACROS
+  local connected = macros or midi.vports[params:get("output")].connected
   screen.level(15); screen.move(2, 9); screen.text("SQUIGGLE " .. lane)
   screen.level(connected and 8 or 15); screen.move(126, 9)
   screen.text_right(connected and out_name(params:get("output")):sub(1, 14) or "NO MIDI OUT")
@@ -173,7 +177,7 @@ function redraw()
   end
   local cc = get(lane, "cc")
   screen.level(12); screen.move(2, 54)
-  screen.text(lengths[get(lane, "length")][1] .. "  CC" .. cc .. (cc_names[cc] and " " .. cc_names[cc] or ""))
+  screen.text(lengths[get(lane, "length")][1] .. "  " .. (macros and "CROW OUT " .. lane or "CC" .. cc .. (cc_names[cc] and " " .. cc_names[cc] or "")))
   screen.move(126, 54); screen.text_right(get(lane, "on") == 1 and get(lane, "depth") .. "%" or "OFF")
   screen.level(8); screen.move(2, 63); screen.text("K1 OUT  K2 CURVE " .. 3 - lane .. "  K3 SHAPE")
   screen.update()
